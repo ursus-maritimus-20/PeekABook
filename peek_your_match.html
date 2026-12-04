@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peek Your Match >///< !!!</title>
+    <!-- Tailwind CSS untuk tata letak responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka + Nunito & Playfair Display sesuai :root -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara interaktif tanpa file eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        :root {
+            --cream: #faf9f0;
+            --paper: #fffef9;
+            --ink: #263b4a;
+            --muted: #69777b;
+            --red: #de5439;
+            --red-dark: #9c3c2d;
+            --gold: #d8b96e;
+            --line: #e8e4d8;
+            --green: #687f66;
+            --serif: 'Playfair Display', Georgia, serif;
+            --sans: 'Nunito', sans-serif;
+        }
+
+        body {
+            font-family: var(--sans);
+            background-color: var(--cream);
+            background-image: radial-gradient(var(--gold) 1.25px, transparent 1.25px);
+            background-size: 24px 24px;
+            color: var(--ink);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, .font-display {
+            font-family: 'Fredoka', var(--sans);
+        }
+
+        .font-editorial {
+            font-family: var(--serif);
+        }
+
+        /* Efek 3D Flip Kartu */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 0.95rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Sisi Tertutup: Warna aksen --red / --red-dark */
+        .card-front {
+            background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+            border: 3px solid var(--gold);
+            box-shadow: 0 5px 0 var(--red-dark);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .card:not(.flipped):not(.matched):hover .card-front {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+        }
+
+        .card:not(.flipped):not(.matched):active .card-front {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--red-dark);
+        }
+
+        /* Sisi Terbuka */
+        .card-back {
+            background-color: var(--paper);
+            transform: rotateY(180deg);
+            border: 3px solid var(--line);
+            box-shadow: 0 5px 0 var(--line);
+            padding: 0.35rem;
+            text-align: center;
+        }
+
+        /* Status kartu saat cocok */
+        .card.matched .card-back {
+            background-color: #f3f7f2;
+            border-color: var(--green);
+            box-shadow: 0 5px 0 var(--green);
+            animation: popSuccess 0.45s ease;
+        }
+
+        /* Animasi getar lembut saat tidak cocok */
+        .card.shake .card-back {
+            border-color: var(--red);
+            background-color: #fdf2ef;
+            animation: gentleShake 0.4s ease;
+        }
+
+        @keyframes popSuccess {
+            0% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.07); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        @keyframes gentleShake {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            25% { transform: rotateY(180deg) translateX(-5px); }
+            75% { transform: rotateY(180deg) translateX(5px); }
+        }
+
+        /* Gaya tombol 3D */
+        .btn-chunky {
+            transition: all 0.15s ease;
+        }
+        .btn-chunky:active {
+            transform: translateY(3px);
+        }
+
+        /* Gaya khusus saat Mode Full Screen aktif (melingkupi area game tanpa header) */
+        #gameFocusZone:fullscreen {
+            background-color: var(--cream);
+            background-image: radial-gradient(var(--gold) 1.25px, transparent 1.25px);
+            background-size: 24px 24px;
+            padding: 1rem 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        /* Fallback pseudo-fullscreen jika browser/iframe membatasi Fullscreen API */
+        .pseudo-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 40 !important;
+            background-color: var(--cream) !important;
+            background-image: radial-gradient(var(--gold) 1.25px, transparent 1.25px) !important;
+            background-size: 24px 24px !important;
+            padding: 1rem 1.25rem !important;
+            overflow-y: auto !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            gap: 0.75rem !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 1. ZONA HEADER (KONTROL GLOBAL) -->
+    <header id="globalHeader" class="w-full max-w-5xl mx-auto px-4 pt-4 pb-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Kembali ke Beranda -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <a href="index.html"
+                class="btn-chunky px-3 py-2.5 rounded-xl bg-[var(--paper)] border-2 border-[var(--line)] shadow-[0_3px_0_var(--line)] text-[var(--ink)] font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[var(--cream)]"
+                title="Kembali ke Halaman Utama Perpustakaan">
+                <span>⬅️</span>
+                <span>Beranda</span>
+            </a>
+
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[var(--gold)] border-2 border-[var(--ink)]/20 shadow-[0_4px_0_var(--ink)]/20 flex items-center justify-center text-xl sm:text-2xl shrink-0">
+                    🎯
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-bold text-[var(--ink)] leading-tight tracking-tight">
+                        Peek Your Match &gt;///&lt; !!!
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-[var(--muted)] font-semibold">Mini Game Asah Memori</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kontrol Kanan: Mute/Unmute (Musik + Efek Suara), Acak Ulang (Reset), Full Screen -->
+        <div class="flex items-center gap-2 ml-auto sm:ml-0">
+            <!-- Tombol Musik & Efek Suara (Mute/Unmute) -->
+            <button id="soundToggleBtn" onclick="toggleSound()" aria-label="Atur Suara dan Musik"
+                class="btn-chunky px-3 py-2.5 rounded-xl bg-[var(--paper)] border-2 border-[var(--line)] shadow-[0_3px_0_var(--line)] text-[var(--ink)] font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[var(--cream)]">
+                <span id="soundIcon">🔊</span>
+                <span class="hidden md:inline" id="soundLabel">Unmute</span>
+            </button>
+
+            <!-- Tombol Acak Ulang (Reset) -->
+            <button onclick="ensureBgmPlaying(); initGame()"
+                class="btn-chunky px-3 sm:px-4 py-2.5 rounded-xl bg-[var(--red)] border-2 border-[var(--red-dark)] shadow-[0_3px_0_var(--red-dark)] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:brightness-105">
+                <span>🔄</span>
+                <span>Acak Ulang</span>
+            </button>
+
+            <!-- Tombol Full Screen (Melingkupi bagian game saja, tanpa header) -->
+            <button id="fullscreenBtn" onclick="toggleGameFullscreen()"
+                class="btn-chunky px-3 sm:px-3.5 py-2.5 rounded-xl bg-[var(--ink)] border-2 border-[var(--ink)] shadow-[0_3px_0_var(--muted)] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 hover:opacity-95"
+                title="Layar Penuh Area Permainan">
+                <span id="fsIcon">⛶</span>
+                <span class="hidden sm:inline" id="fsLabel">Full Screen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- AREA UTAMA GAME (Target Full Screen tanpa Header) -->
+    <main id="gameFocusZone" class="flex-1 w-full max-w-5xl mx-auto px-4 pb-6 flex flex-col gap-3.5">
+
+        <!-- Baris Kontrol Atas di dalam Area Game: Pemilih Kelompok Usia + Tombol Keluar Fullscreen saat mode penuh -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <!-- 2. ZONA PEMILIH KELOMPOK USIA (3 TINGKAT KESULITAN) -->
+            <section aria-label="Pilih Kelompok Usia" class="flex-1 bg-[var(--paper)] p-1.5 rounded-2xl border-2 border-[var(--line)] shadow-xs">
+                <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    <button id="btn-easy" onclick="ensureBgmPlaying(); setDifficulty('easy')"
+                        class="level-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                        <span class="text-base sm:text-lg">🐼</span>
+                        <div class="text-center sm:text-left leading-tight">
+                            <div class="font-display">Usia 5–7 Thn</div>
+                            <div class="text-[10px] sm:text-[11px] opacity-85 font-semibold">Easy (3×4)</div>
+                        </div>
+                    </button>
+
+                    <button id="btn-medium" onclick="ensureBgmPlaying(); setDifficulty('medium')"
+                        class="level-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                        <span class="text-base sm:text-lg">✏️</span>
+                        <div class="text-center sm:text-left leading-tight">
+                            <div class="font-display">Usia 8–10 Thn</div>
+                            <div class="text-[10px] sm:text-[11px] opacity-85 font-semibold">Medium (4×5)</div>
+                        </div>
+                    </button>
+
+                    <button id="btn-hard" onclick="ensureBgmPlaying(); setDifficulty('hard')"
+                        class="level-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+                        <span class="text-base sm:text-lg">🗺️</span>
+                        <div class="text-center sm:text-left leading-tight">
+                            <div class="font-display">Usia 11–13 Thn</div>
+                            <div class="text-[10px] sm:text-[11px] opacity-85 font-semibold">Hard (6×5)</div>
+                        </div>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Tombol Keluar Fullscreen & Reset Cepat (Hanya tampil saat Full Screen aktif) -->
+            <div id="fullscreenQuickControls" class="hidden items-center justify-end gap-2">
+                <button onclick="ensureBgmPlaying(); initGame()"
+                    class="btn-chunky px-3.5 py-2.5 rounded-xl bg-[var(--gold)] border-2 border-[var(--ink)]/20 shadow-[0_3px_0_var(--ink)]/20 text-[var(--ink)] font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🔄</span>
+                    <span>Acak</span>
+                </button>
+                <button onclick="toggleGameFullscreen()"
+                    class="btn-chunky px-3.5 py-2.5 rounded-xl bg-[var(--red)] border-2 border-[var(--red-dark)] shadow-[0_3px_0_var(--red-dark)] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>✖</span>
+                    <span>Keluar Full Screen</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. ZONA STATUS & MISI PERMAINAN -->
+        <section class="flex flex-wrap items-center justify-between gap-2.5 bg-[var(--paper)] border-2 border-[var(--line)] rounded-2xl px-4 py-2.5">
+            <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-[var(--green)] text-white text-xs font-bold uppercase tracking-wide shrink-0">Misi</span>
+                <p id="missionText" class="text-sm sm:text-base font-bold text-[var(--ink)]">
+                    Cocokkan kartu dengan gambar yang sama!
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 ml-auto">
+                <!-- Penghitung Pasangan -->
+                <div class="bg-[var(--cream)] px-3 py-1.5 rounded-xl border border-[var(--line)] text-xs sm:text-sm font-bold text-[var(--ink)] flex items-center gap-1.5">
+                    <span>🧩 Pasangan:</span>
+                    <span id="pairsCount" class="text-[var(--green)] font-display text-sm sm:text-base">0/6</span>
+                </div>
+                <!-- Penghitung Langkah -->
+                <div class="bg-[var(--cream)] px-3 py-1.5 rounded-xl border border-[var(--line)] text-xs sm:text-sm font-bold text-[var(--ink)] flex items-center gap-1.5">
+                    <span>👣 Langkah:</span>
+                    <span id="movesCount" class="text-[var(--red)] font-display text-sm sm:text-base">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ZONA PAPAN KARTU (GAME BOARD) -->
+        <section class="flex-1 flex items-center justify-center">
+            <div id="gameBoard" class="w-full max-w-xl grid grid-cols-4 gap-2.5 sm:gap-3">
+                <!-- Kartu di-render otomatis melalui JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL KEMENANGAN -->
+    <div id="winModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[var(--ink)]/60 backdrop-blur-xs p-4">
+        <div id="winModalContent" class="bg-[var(--paper)] border-4 border-[var(--gold)] rounded-3xl max-w-md w-full p-6 text-center shadow-2xl transform transition-all scale-95">
+            <div class="w-20 h-20 mx-auto mb-3 rounded-full bg-[var(--cream)] border-2 border-[var(--gold)] flex items-center justify-center text-5xl animate-bounce">
+                🎉
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[var(--ink)] mb-2 leading-snug">
+                Kamu hebat! Pertajam terus memorimu!
+            </h2>
+            <p id="winSummary" class="text-[var(--muted)] text-sm sm:text-base font-medium mb-6">
+                Semua pasangan berhasil ditemukan dalam 12 langkah.
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button onclick="closeModalAndRestart()"
+                    class="btn-chunky flex-1 py-3 px-4 rounded-xl bg-[var(--green)] border-2 border-[var(--green)] shadow-[0_4px_0_var(--ink)]/25 text-white font-bold text-sm sm:text-base hover:brightness-105">
+                    Main Lagi 🔄
+                </button>
+                <button id="nextLevelBtn" onclick="nextLevel()"
+                    class="btn-chunky flex-1 py-3 px-4 rounded-xl bg-[var(--red)] border-2 border-[var(--red-dark)] shadow-[0_4px_0_var(--red-dark)] text-white font-bold text-sm sm:text-base hover:brightness-105">
+                    Level Berikutnya ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi Non-Blocking -->
+    <div id="toastNotice" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-[var(--ink)] text-white px-4 py-3 rounded-2xl shadow-xl border border-[var(--muted)]/40 text-xs sm:text-sm font-semibold items-center gap-2.5 max-w-md w-[90%] justify-between">
+        <span id="toastText">Menuju halaman katalog perpustakaan...</span>
+        <button onclick="hideToast()" class="text-[var(--gold)] font-bold hover:underline shrink-0">Tutup</button>
+    </div>
+
+    <!-- Musik Latar (Ganti src="bgm.mp3" dengan path file musikmu) -->
+    <audio id="gameBgm" src="game_Bgm.mp3" loop preload="auto"></audio>
+
+    <script>
+        const ICON_POOL = {
+            animals: [
+                { id: 'ani-1', emoji: '🦁', label: 'Singa', hint: 'Raja hutan berbulu lebat' },
+                { id: 'ani-2', emoji: '🐼', label: 'Panda', hint: 'Beruang lucu pemakan bambu' },
+                { id: 'ani-3', emoji: '🐧', label: 'Penguin', hint: 'Burung perenang di kutub es' },
+                { id: 'ani-4', emoji: '🐢', label: 'Penyu', hint: 'Berenang santai membawa tempurung' },
+                { id: 'ani-5', emoji: '🦊', label: 'Rubah', hint: 'Si cerdik berekor tebal' },
+                { id: 'ani-6', emoji: '🦉', label: 'Burung Hantu', hint: 'Bermata besar terjaga di malam hari' },
+                { id: 'ani-7', emoji: '🐘', label: 'Gajah', hint: 'Bertelinga lebar dengan belalai panjang' },
+                { id: 'ani-8', emoji: '🐝', label: 'Lebah', hint: 'Serangga rajin penghasil madu' }
+            ],
+            stationery: [
+                { id: 'sta-1', emoji: '✏️', label: 'Pensil', hint: 'Alat tulis kayu yang bisa dihapus' },
+                { id: 'sta-2', emoji: '✂️', label: 'Gunting', hint: 'Untuk memotong kertas rapi' },
+                { id: 'sta-3', emoji: '📏', label: 'Penggaris', hint: 'Membantu membuat garis lurus' },
+                { id: 'sta-4', emoji: '🖍️', label: 'Krayon', hint: 'Pewarna cerah untuk menggambar' },
+                { id: 'sta-5', emoji: '🎒', label: 'Tas Sekolah', hint: 'Tempat menyimpan perlengkapan belajar' },
+                { id: 'sta-6', emoji: '📓', label: 'Buku Tulis', hint: 'Lembaran bergaris untuk mencatat' },
+                { id: 'sta-7', emoji: '🖌️', label: 'Kuas Lukis', hint: 'Alat menyapu cat warna di kertas' },
+                { id: 'sta-8', emoji: '📎', label: 'Klip Kertas', hint: 'Penjepit kecil agar kertas menyatu' }
+            ],
+            places: [
+                { id: 'plc-1', emoji: '🏫', label: 'Sekolah', hint: 'Tempat belajar bersama teman' },
+                { id: 'plc-2', emoji: '🏥', label: 'Rumah Sakit', hint: 'Tempat dokter merawat pasien' },
+                { id: 'plc-3', emoji: '🏖️', label: 'Pantai', hint: 'Hamparan pasir di tepi laut' },
+                { id: 'plc-4', emoji: '🏔️', label: 'Pegunungan', hint: 'Dataran tinggi berudara sejuk' },
+                { id: 'plc-5', emoji: '🏛️', label: 'Museum', hint: 'Gedung penyimpanan benda bersejarah' },
+                { id: 'plc-6', emoji: '🚉', label: 'Stasiun', hint: 'Tempat naik dan turun kereta api' },
+                { id: 'plc-7', emoji: '🏕️', label: 'Perkemahan', hint: 'Mendirikan tenda di alam terbuka' },
+                { id: 'plc-8', emoji: '🏟️', label: 'Stadion', hint: 'Arena luas untuk lomba olahraga' }
+            ]
+        };
+
+        const LEVEL_CONFIG = {
+            easy: {
+                pairs: 6,
+                gridClass: 'grid-cols-3 sm:grid-cols-4 max-w-xl',
+                cardAspect: 'aspect-[4/4.3] sm:aspect-square',
+                next: 'medium'
+            },
+            medium: {
+                pairs: 10,
+                gridClass: 'grid-cols-4 sm:grid-cols-5 max-w-2xl',
+                cardAspect: 'aspect-[4/4.4] sm:aspect-[4/3.8]',
+                next: 'hard'
+            },
+            hard: {
+                pairs: 15,
+                gridClass: 'grid-cols-5 sm:grid-cols-6 max-w-3xl',
+                cardAspect: 'aspect-[3.6/4.4] sm:aspect-[4/3.6]',
+                next: 'easy'
+            }
+        };
+
+        let currentDifficulty = 'easy';
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let totalPairs = 6;
+        let moves = 0;
+        let isLocked = false;
+        let soundEnabled = true;
+
+        function ensureBgmPlaying() {
+            const bgm = document.getElementById('gameBgm');
+            if (!bgm || !soundEnabled) return;
+            bgm.volume = 0.28;
+            if (bgm.paused) {
+                bgm.play().catch(() => {});
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.1 }
+                }).toDestination();
+                synth.volume.value = -10;
+
+                if (type === 'flip') {
+                    synth.triggerAttackRelease('C5', '32n');
+                } else if (type === 'match') {
+                    synth.triggerAttackRelease('E5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('G5', '16n'), 90);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('A3', '16n');
+                } else if (type === 'win') {
+                    const notes = ['C5', 'E5', 'G5', 'C6'];
+                    notes.forEach((note, i) => {
+                        setTimeout(() => synth.triggerAttackRelease(note, '16n'), i * 110);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const bgm = document.getElementById('gameBgm');
+            if (bgm) {
+                if (soundEnabled) {
+                    ensureBgmPlaying();
+                } else {
+                    bgm.pause();
+                }
+            }
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'Unmute' : 'Mute';
+        }
+
+        function toggleGameFullscreen() {
+            const gameZone = document.getElementById('gameFocusZone');
+            const isNativeFs = !!document.fullscreenElement;
+            const isPseudoFs = gameZone.classList.contains('pseudo-fullscreen');
+
+            if (!isNativeFs && !isPseudoFs) {
+                if (gameZone.requestFullscreen) {
+                    gameZone.requestFullscreen().catch(() => {
+                        enablePseudoFullscreen();
+                    });
+                } else {
+                    enablePseudoFullscreen();
+                }
+            } else {
+                if (isNativeFs && document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                disablePseudoFullscreen();
+            }
+        }
+
+        function enablePseudoFullscreen() {
+            const gameZone = document.getElementById('gameFocusZone');
+            gameZone.classList.add('pseudo-fullscreen');
+            updateFullscreenUI(true);
+        }
+
+        function disablePseudoFullscreen() {
+            const gameZone = document.getElementById('gameFocusZone');
+            gameZone.classList.remove('pseudo-fullscreen');
+            updateFullscreenUI(false);
+        }
+
+        function updateFullscreenUI(isActive) {
+            const quickControls = document.getElementById('fullscreenQuickControls');
+            const fsIcon = document.getElementById('fsIcon');
+            const fsLabel = document.getElementById('fsLabel');
+
+            if (isActive) {
+                quickControls.classList.remove('hidden');
+                quickControls.classList.add('flex');
+                fsIcon.textContent = '🗗';
+                fsLabel.textContent = 'Keluar';
+            } else {
+                quickControls.classList.add('hidden');
+                quickControls.classList.remove('flex');
+                fsIcon.textContent = '⛶';
+                fsLabel.textContent = 'Full Screen';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+            updateFullscreenUI(!!document.fullscreenElement);
+        });
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotice');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(hideToast, 4000);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toastNotice');
+            toast.classList.add('hidden');
+            toast.classList.remove('flex');
+        }
+
+        function setDifficulty(level) {
+            currentDifficulty = level;
+            updateLevelButtons();
+            initGame();
+        }
+
+        function updateLevelButtons() {
+            const levels = ['easy', 'medium', 'hard'];
+            levels.forEach(lvl => {
+                const btn = document.getElementById(`btn-${lvl}`);
+                if (lvl === currentDifficulty) {
+                    btn.className = 'level-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-[var(--ink)] text-white shadow-[0_3px_0_var(--muted)]';
+                } else {
+                    btn.className = 'level-btn py-2 px-2 sm:px-3 rounded-xl font-bold text-xs sm:text-sm transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 bg-[var(--cream)] text-[var(--muted)] hover:bg-[var(--line)]/60';
+                }
+            });
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function generateDeck(level) {
+            let selectedItems = [];
+
+            if (level === 'easy') {
+                selectedItems = shuffleArray(ICON_POOL.animals).slice(0, 6);
+            } else if (level === 'medium') {
+                const animals = shuffleArray(ICON_POOL.animals).slice(0, 5);
+                const stationery = shuffleArray(ICON_POOL.stationery).slice(0, 5);
+                selectedItems = [...animals, ...stationery];
+            } else {
+                const animals = shuffleArray(ICON_POOL.animals).slice(0, 5);
+                const stationery = shuffleArray(ICON_POOL.stationery).slice(0, 5);
+                const places = shuffleArray(ICON_POOL.places).slice(0, 5);
+                selectedItems = [...animals, ...stationery, ...places];
+            }
+
+            const deck = [];
+            selectedItems.forEach(item => {
+                deck.push({ ...item, uid: `${item.id}-a` });
+                deck.push({ ...item, uid: `${item.id}-b` });
+            });
+
+            return shuffleArray(deck);
+        }
+
+        function initGame() {
+            const config = LEVEL_CONFIG[currentDifficulty];
+            const board = document.getElementById('gameBoard');
+
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            isLocked = false;
+            totalPairs = config.pairs;
+
+            document.getElementById('missionText').textContent = 'Cocokkan kartu dengan gambar yang sama!';
+            document.getElementById('pairsCount').textContent = `0/${totalPairs}`;
+            document.getElementById('movesCount').textContent = '0';
+
+            board.className = `w-full grid ${config.gridClass} gap-2 sm:gap-2.5`;
+            board.innerHTML = '';
+
+            const deck = generateDeck(currentDifficulty);
+            const isHard = currentDifficulty === 'hard';
+
+            deck.forEach((cardData, index) => {
+                const cardEl = document.createElement('button');
+                cardEl.type = 'button';
+                cardEl.className = `card perspective-1000 ${config.cardAspect} w-full focus:outline-none`;
+                cardEl.dataset.pairId = cardData.id;
+                cardEl.dataset.uid = cardData.uid;
+                cardEl.setAttribute('aria-label', `Kartu tertutup nomor ${index + 1}`);
+
+                const emojiSize = isHard ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl';
+                const labelSize = isHard ? 'text-[10px] sm:text-xs' : 'text-xs sm:text-sm';
+                const hintSize = isHard ? 'text-[8px] sm:text-[10px] hidden xs:block sm:block' : 'text-[9px] sm:text-[11px]';
+
+                cardEl.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <span class="text-white font-display ${isHard ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold drop-shadow-xs">?</span>
+                        </div>
+                        <div class="card-back">
+                            <span class="${emojiSize} leading-none mb-1">${cardData.emoji}</span>
+                            <span class="${labelSize} font-bold text-[var(--ink)] leading-tight">${cardData.label}</span>
+                            <span class="${hintSize} font-medium text-[var(--muted)] leading-tight mt-0.5 line-clamp-2 px-0.5">${cardData.hint}</span>
+                        </div>
+                    </div>
+                `;
+
+                cardEl.addEventListener('click', () => handleCardClick(cardEl));
+                board.appendChild(cardEl);
+            });
+        }
+
+        function handleCardClick(cardEl) {
+            if (isLocked) return;
+            if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+            ensureBgmPlaying();
+            playSound('flip');
+            cardEl.classList.add('flipped');
+            flippedCards.push(cardEl);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                document.getElementById('movesCount').textContent = moves;
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.pairId === card2.dataset.pairId;
+
+            if (isMatch) {
+                playSound('match');
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                flippedCards = [];
+                matchedPairs++;
+                document.getElementById('pairsCount').textContent = `${matchedPairs}/${totalPairs}`;
+
+                if (matchedPairs === totalPairs) {
+                    setTimeout(showWinModal, 500);
+                }
+            } else {
+                isLocked = true;
+                playSound('wrong');
+                setTimeout(() => {
+                    card1.classList.add('shake');
+                    card2.classList.add('shake');
+                }, 250);
+
+                setTimeout(() => {
+                    card1.classList.remove('flipped', 'shake');
+                    card2.classList.remove('flipped', 'shake');
+                    flippedCards = [];
+                    isLocked = false;
+                }, 900);
+            }
+        }
+
+        function showWinModal() {
+            playSound('win');
+            const modal = document.getElementById('winModal');
+            const content = document.getElementById('winModalContent');
+
+            document.getElementById('winSummary').textContent =
+                `Kamu berhasil mencocokkan semua ${totalPairs} pasangan kartu dalam ${moves} langkah!`;
+
+            const nextBtn = document.getElementById('nextLevelBtn');
+            nextBtn.textContent = currentDifficulty === 'hard' ? 'Ulang dari Easy 🐼' : 'Level Berikutnya ➡️';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 20);
+        }
+
+        function hideModal() {
+            const modal = document.getElementById('winModal');
+            const content = document.getElementById('winModalContent');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 150);
+        }
+
+        function closeModalAndRestart() {
+            hideModal();
+            initGame();
+        }
+
+        function nextLevel() {
+            hideModal();
+            const nextLvl = LEVEL_CONFIG[currentDifficulty].next;
+            setDifficulty(nextLvl);
+        }
+
+        window.onload = function() {
+            updateLevelButtons();
+            initGame();
+        };
+    </script>
+</body>
+</html>

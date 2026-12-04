@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kelola Koleksi Buku Pustakawan — Peek A Books">
+  <title>Kelola Koleksi Pustakawan — Peek A Books</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #faf9f0;
+      --paper: #fffef9;
+      --ink: #263b4a;
+      --muted: #69777b;
+      --red: #de5439;
+      --red-dark: #9c3c2d;
+      --gold: #d8b96e;
+      --line: #e8e4d8;
+      --green: #687f66;
+      --serif: 'Playfair Display', Georgia, serif;
+      --sans: 'Nunito', sans-serif;
+      --mono: 'DM Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+
+    /* Header Senada */
+    .site-header {
+      height: 88px;
+      padding: 0 7.2%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(250, 249, 240, .94);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(38, 59, 74, .07);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 42px; height: 42px;
+      background: var(--red); color: #fff;
+      border-radius: 14px 14px 14px 4px;
+      display: grid; place-items: center;
+      font-family: var(--serif); font-size: 25px; font-weight: 800;
+      position: relative;
+    }
+    .brand-mark span {
+      position: absolute; font: 12px var(--sans);
+      color: #f7d98b; right: 5px; top: 3px;
+    }
+    .brand-name {
+      font-size: 20px; font-weight: 900;
+      letter-spacing: -1px; line-height: 1; color: var(--ink);
+    }
+    .brand-name > span { color: var(--red); }
+    .brand-name small {
+      display: block; font: 8px var(--mono);
+      letter-spacing: 1.2px; margin-top: 5px; color: #7b817c;
+    }
+    .main-nav { display: flex; align-items: center; gap: 26px; }
+    .nav-link { font-size: 13px; font-weight: 800; color: var(--muted); transition: .2s; }
+    .nav-link:hover, .nav-link.active { color: var(--red); }
+    .nav-cta {
+      background: var(--ink); color: #fff;
+      padding: 13px 20px; border-radius: 4px;
+      font-size: 12px; font-weight: 800;
+    }
+    .nav-cta span { margin-left: 10px; color: #f1c879; }
+
+    /* Bagian Utama Form */
+    .section-wrap { padding: 75px 10% 105px; }
+    .admin-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-kicker {
+      font: 10px var(--mono);
+      letter-spacing: 2px;
+      color: var(--red);
+      font-weight: 500;
+      text-transform: uppercase;
+    }
+    .admin-heading h1 {
+      font: 700 clamp(34px, 4vw, 48px)/1.15 var(--serif);
+      letter-spacing: -1.5px;
+      margin: 12px 0 8px;
+    }
+    .admin-heading h1 em { color: var(--red); font-style: normal; }
+    .admin-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    /* Tombol Spreadsheet */
+    .sheet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--green);
+      color: #fff;
+      padding: 13px 20px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .3px;
+      box-shadow: 0 8px 18px rgba(104, 127, 102, .22);
+      transition: transform .2s ease, background .2s ease;
+    }
+    .sheet-btn:hover {
+      background: #556a53;
+      transform: translateY(-2px);
+    }
+
+    /* Tab Mode: Tambah / Hapus */
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid #dedacd;
+      background: var(--paper);
+      color: var(--ink);
+      padding: 10px 18px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .tab-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+    .tab-btn.danger.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    /* Layout Grid Form + Preview */
+    .manager-grid {
+      display: grid;
+      grid-template-columns: 1.35fr .85fr;
+      gap: 32px;
+      margin-top: 28px;
+      align-items: start;
+    }
+
+    .panel-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 10px 12px 0 #e2d7c2;
+    }
+    .panel-title {
+      font: 700 24px/1.25 var(--serif);
+      margin: 8px 0 18px;
+    }
+    .panel-title em { color: var(--red); font-style: normal; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .form-full { grid-column: 1 / -1; }
+
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .field small {
+      font: 10px var(--mono);
+      color: var(--muted);
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #dedacd;
+      border-radius: 4px;
+      background: #fffef9;
+      color: var(--ink);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--red);
+    }
+    .field textarea { min-height: 96px; resize: vertical; }
+
+    /* Dropzone Sampul & PDF */
+    .file-box {
+      border: 1px dashed #c8bfa9;
+      background: #faf8f0;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .file-status {
+      font: 10px var(--mono);
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+    .btn-submit {
+      background: var(--red);
+      color: #fff;
+      border: 0;
+      border-radius: 4px;
+      padding: 13px 22px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(222, 84, 57, .22);
+      transition: .2s;
+    }
+    .btn-submit:hover { background: var(--red-dark); transform: translateY(-2px); }
+    .btn-submit.delete {
+      background: #8f2d22;
+    }
+    .btn-reset {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid #d8d3c6;
+      border-radius: 4px;
+      padding: 13px 18px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      margin-top: 16px;
+      padding: 12px 15px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: #eaf2ea; color: #2f5233; border: 1px solid #c3d8c4; }
+    .status-banner.err { background: #fbeae7; color: #9c3c2d; border: 1px solid #ecc0b7; }
+
+    /* Kartu Pratinjau Sampul Buku */
+    .preview-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .cover-preview {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 340px;
+      border-radius: 8px;
+      background: #c96a4d;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 10px 24px rgba(38, 59, 74, .12);
+    }
+    .cover-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .cover-preview.has-img img { display: block; }
+    .cover-preview.has-img .cover-placeholder { display: none; }
+    .cover-placeholder {
+      text-align: center;
+      color: #fff;
+      padding: 18px;
+    }
+    .cover-placeholder span { font-size: 48px; display: block; margin-bottom: 8px; }
+    .preview-meta { margin-top: 16px; }
+    .preview-meta .cat {
+      font: 9px var(--mono);
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .preview-meta h3 {
+      font: 700 20px/1.3 var(--serif);
+      margin: 6px 0 4px;
+    }
+    .preview-meta p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Footer Senada */
+    .site-footer {
+      background: var(--ink);
+      color: #fff;
+      padding: 50px 10% 22px;
+    }
+    .footer-main {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      padding-bottom: 35px;
+      border-bottom: 1px solid #ffffff24;
+    }
+    .footer-brand .brand-name { color: #fff; }
+    .footer-brand .brand-name small { color: #c1c6c0; }
+    .footer-main > p {
+      font: italic 15px var(--serif);
+      color: #c2c9c3;
+      flex: 1;
+      margin: 0;
+    }
+    .footer-top { font-size: 11px; color: #f0c477; }
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding-top: 20px;
+      font: 9px var(--mono);
+      color: #aeb9b5;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      .manager-grid { grid-template-columns: 1fr; }
+      .section-wrap { padding: 55px 7% 80px; }
+    }
+    @media (max-width: 650px) {
+      .site-header { height: 72px; padding: 0 6%; }
+      .main-nav { gap: 14px; }
+      .nav-link { display: none; }
+      .form-grid { grid-template-columns: 1fr; }
+      .panel-card { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">P<span>✦</span></span>
+      <span class="brand-name">peek<span>a</span>books<small>OPEN A PAGE, PEEK A STORY!</small></span>
+    </a>
+    <nav class="main-nav">
+      <a class="nav-link" href="index.html">Beranda</a>
+      <a class="nav-link" href="file:///C:/Users/affai/Downloads/ORI%20peekabook%20web/koleksi.html">Koleksi Buku</a>
+      <a class="nav-cta" href="file:///C:/Users/affai/Downloads/ORI%20peekabook%20web/koleksi.html">Lihat katalog <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main class="section-wrap">
+    <div class="admin-heading">
+      <div>
+        <div class="section-kicker">PANEL PUSTAKAWAN • KATALOG DIGITAL</div>
+        <h1>Kelola <em>Koleksi</em> Buku</h1>
+        <p>Tambah identitas buku baru beserta sampul & PDF, atau hapus koleksi dari katalog.</p>
+      </div>
+
+      <!-- Ganti URL di bawah dengan URL Google Spreadsheet Anda -->
+      <a
+        id="openSpreadsheetBtn"
+        class="sheet-btn"
+        href="https://docs.google.com/spreadsheets/d/GANTI_DENGAN_ID_SPREADSHEET_ANDA/edit"
+        target="_blank"
+        rel="noopener noreferrer">
+        <span>📊</span> Buka Google Spreadsheet
+      </a>
+    </div>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="tab-btn active" id="tabAdd" type="button">+ Tambah Koleksi Buku</button>
+      <button class="tab-btn danger" id="tabDelete" type="button">− Hapus Koleksi Buku</button>
+    </div>
+
+    <div class="manager-grid">
+      <!-- FORM TAMBAH BUKU -->
+      <section class="panel-card" id="addPanel">
+        <div class="section-kicker">IDENTITAS BUKU BARU</div>
+        <h2 class="panel-title">Input Data <em>Koleksi</em></h2>
+
+        <form id="addBookForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="bookId">Kode / ID Buku *</label>
+              <input id="bookId" name="id" type="text" placeholder="Contoh: BK-015" required>
+            </div>
+
+            <div class="field">
+              <label for="bookCategory">Kategori *</label>
+              <select id="bookCategory" name="category" required>
+                <option value="">Pilih kategori</option>
+                <option value="Edukasi & Pengetahuan">Edukasi & Pengetahuan</option>
+                <option value="Seni & Kreativitas">Seni & Kreativitas</option>
+                <option value="Fiksi & Petualangan">Fiksi & Petualangan</option>
+                <option value="Karakter & Emosi">Karakter & Emosi</option>
+              </select>
+            </div>
+
+            <div class="field form-full">
+              <label for="bookTitle">Judul Buku *</label>
+              <input id="bookTitle" name="title" type="text" placeholder="Masukkan judul lengkap buku" required>
+            </div>
+
+            <div class="field">
+              <label for="bookAuthor">Penulis *</label>
+              <input id="bookAuthor" name="author" type="text" placeholder="Nama penulis" required>
+            </div>
+
+            <div class="field">
+              <label for="bookPublisher">Penerbit & Tahun</label>
+              <input id="bookPublisher" name="publisher" type="text" placeholder="Contoh: Penerbit Peek (2026)">
+            </div>
+
+            <div class="field">
+              <label for="bookAge">Rekomendasi Usia</label>
+              <input id="bookAge" name="age" type="text" placeholder="Contoh: 4–7 Tahun">
+            </div>
+
+            <div class="field">
+              <label for="bookPages">Jumlah Halaman</label>
+              <input id="bookPages" name="pages" type="number" min="1" placeholder="Contoh: 24">
+            </div>
+
+            <!-- Sampul Buku -->
+            <div class="field form-full">
+              <label for="coverFile">Sampul Buku (Gambar JPG/PNG/WEBP)</label>
+              <div class="file-box">
+                <input id="coverFile" name="coverFile" type="file" accept="image/*">
+                <input id="coverUrl" name="coverUrl" type="url" placeholder="Atau tempel link URL gambar sampul (opsional)">
+                <span class="file-status" id="coverStatus">Belum ada file sampul dipilih.</span>
+              </div>
+            </div>
+
+            <!-- File PDF Buku -->
+            <div class="field form-full">
+              <label for="pdfFile">File Buku (PDF)</label>
+              <div class="file-box">
+                <input id="pdfFile" name="pdfFile" type="file" accept="application/pdf">
+                <input id="pdfUrl" name="pdfUrl" type="url" placeholder="Atau tempel link URL file PDF (opsional)">
+                <span class="file-status" id="pdfStatus">Belum ada file PDF dipilih.</span>
+              </div>
+            </div>
+
+            <div class="field form-full">
+              <label for="bookSynopsis">Sinopsis *</label>
+              <textarea id="bookSynopsis" name="synopsis" placeholder="Ringkasan singkat isi cerita atau materi buku..." required></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn-submit" id="submitAddBtn" type="submit">Simpan ke Katalog & Sheet</button>
+            <button class="btn-reset" id="resetAddBtn" type="reset">Bersihkan Form</button>
+          </div>
+          <div class="status-banner" id="addStatus"></div>
+        </form>
+      </section>
+
+      <!-- FORM HAPUS BUKU -->
+      <section class="panel-card" id="deletePanel" hidden>
+        <div class="section-kicker">PENGHAPUSAN DATA</div>
+        <h2 class="panel-title">Hapus <em>Koleksi</em> Buku</h2>
+
+        <form id="deleteBookForm">
+          <div class="form-grid">
+            <div class="field form-full">
+              <label for="deleteKey">Kode / ID Buku atau Judul Persis *</label>
+              <input id="deleteKey" name="deleteKey" type="text" placeholder="Contoh: BK-015 atau judul buku" required>
+              <small>Data yang cocok pada kolom ID atau Judul di Spreadsheet akan dihapus.</small>
+            </div>
+
+            <div class="field form-full">
+              <label for="deleteReason">Catatan Pustakawan (Opsional)</label>
+              <input id="deleteReason" name="reason" type="text" placeholder="Contoh: Revisi edisi / duplikat data">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn-submit delete" id="submitDeleteBtn" type="submit">Hapus dari Spreadsheet</button>
+          </div>
+          <div class="status-banner" id="deleteStatus"></div>
+        </form>
+      </section>
+
+      <!-- PRATINJAU KARTU SAMPUL -->
+      <aside class="preview-card">
+        <div class="section-kicker">PRATINJAU SAMPUL</div>
+        <div class="cover-preview" id="coverPreview">
+          <img id="coverPreviewImg" alt="Pratinjau sampul buku">
+          <div class="cover-placeholder">
+            <span>📖</span>
+            <strong id="previewTitleText">Judul Buku</strong>
+          </div>
+        </div>
+        <div class="preview-meta">
+          <div class="cat" id="previewCategory">KATEGORI</div>
+          <h3 id="previewHeading">Judul Buku</h3>
+          <p id="previewAuthor">Penulis • Usia</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main">
+      <a class="brand footer-brand" href="index.html">
+        <span class="brand-mark">P<span>✦</span></span>
+        <span class="brand-name">peek<span>a</span>books<small>OPEN A PAGE, PEEK A STORY!</small></span>
+      </a>
+      <p>Setiap halaman adalah awal dari petualangan baru.</p>
+      <a class="footer-top" href="#">Kembali ke atas ↑</a>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Peek A Books</span>
+      <span>Jl A.H. Nasution No. 105, Cipadung, Kecamatan Cibiru, Kota Bandung, Jawa Barat 40614</span>
+      <span>Panel Pustakawan</span>
+    </div>
+  </footer>
+
+  <script>
+    // Ganti URL di bawah dengan Web App URL hasil Deploy Google Apps Script
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzX5tCfpuJefRY4yMbXec5LZvDnJ7eCvC655ZR9avaoUwRXaTI0T8-Vlan79YlZZUwc4Q/exec";
+
+    const tabAdd = document.getElementById("tabAdd");
+    const tabDelete = document.getElementById("tabDelete");
+    const addPanel = document.getElementById("addPanel");
+    const deletePanel = document.getElementById("deletePanel");
+
+    tabAdd.addEventListener("click", () => {
+      tabAdd.classList.add("active");
+      tabDelete.classList.remove("active");
+      addPanel.hidden = false;
+      deletePanel.hidden = true;
+    });
+
+    tabDelete.addEventListener("click", () => {
+      tabDelete.classList.add("active");
+      tabAdd.classList.remove("active");
+      deletePanel.hidden = false;
+      addPanel.hidden = true;
+    });
+
+    // Pratinjau langsung identitas & sampul
+    const titleInput = document.getElementById("bookTitle");
+    const categoryInput = document.getElementById("bookCategory");
+    const authorInput = document.getElementById("bookAuthor");
+    const ageInput = document.getElementById("bookAge");
+    const coverFileInput = document.getElementById("coverFile");
+    const coverUrlInput = document.getElementById("coverUrl");
+    const pdfFileInput = document.getElementById("pdfFile");
+    const coverStatus = document.getElementById("coverStatus");
+    const pdfStatus = document.getElementById("pdfStatus");
+    const coverPreview = document.getElementById("coverPreview");
+    const coverPreviewImg = document.getElementById("coverPreviewImg");
+
+    function updatePreview() {
+      const title = titleInput.value.trim() || "Judul Buku";
+      const cat = categoryInput.value || "KATEGORI";
+      const author = authorInput.value.trim() || "Penulis";
+      const age = ageInput.value.trim() || "Semua Usia";
+
+      document.getElementById("previewTitleText").textContent = title;
+      document.getElementById("previewHeading").textContent = title;
+      document.getElementById("previewCategory").textContent = cat;
+      document.getElementById("previewAuthor").textContent = `${author} • ${age}`;
+    }
+
+    [titleInput, categoryInput, authorInput, ageInput].forEach((el) => {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(",")[1] || "";
+          resolve({
+            name: file.name,
+            mimeType: file.type || "application/octet-stream",
+            base64
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    coverFileInput.addEventListener("change", () => {
+      const file = coverFileInput.files[0];
+      if (!file) {
+        coverStatus.textContent = "Belum ada file sampul dipilih.";
+        coverPreview.classList.remove("has-img");
+        return;
+      }
+      coverStatus.textContent = `Sampul dipilih: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+      const objectUrl = URL.createObjectURL(file);
+      coverPreviewImg.src = objectUrl;
+      coverPreview.classList.add("has-img");
+    });
+
+    coverUrlInput.addEventListener("input", () => {
+      if (!coverFileInput.files[0] && coverUrlInput.value.trim()) {
+        coverPreviewImg.src = coverUrlInput.value.trim();
+        coverPreview.classList.add("has-img");
+      }
+    });
+
+    pdfFileInput.addEventListener("change", () => {
+      const file = pdfFileInput.files[0];
+      pdfStatus.textContent = file
+        ? `PDF dipilih: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`
+        : "Belum ada file PDF dipilih.";
+    });
+
+    function showStatus(el, msg, isError = false) {
+      el.textContent = msg;
+      el.className = `status-banner show ${isError ? "err" : "ok"}`;
+    }
+
+    // Kirim Tambah Buku
+    const addBookForm = document.getElementById("addBookForm");
+    const addStatus = document.getElementById("addStatus");
+    const submitAddBtn = document.getElementById("submitAddBtn");
+
+    addBookForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submitAddBtn.disabled = true;
+      submitAddBtn.textContent = "Mengunggah & menyimpan...";
+
+      try {
+        const coverFile = coverFileInput.files[0] ? await fileToBase64(coverFileInput.files[0]) : null;
+        const pdfFile = pdfFileInput.files[0] ? await fileToBase64(pdfFileInput.files[0]) : null;
+
+        const payload = {
+          action: "add",
+          id: document.getElementById("bookId").value.trim(),
+          category: categoryInput.value,
+          title: titleInput.value.trim(),
+          author: authorInput.value.trim(),
+          publisher: document.getElementById("bookPublisher").value.trim(),
+          age: ageInput.value.trim(),
+          pages: document.getElementById("bookPages").value.trim(),
+          synopsis: document.getElementById("bookSynopsis").value.trim(),
+          coverUrl: coverUrlInput.value.trim(),
+          pdfUrl: document.getElementById("pdfUrl").value.trim(),
+          coverFile,
+          pdfFile
+        };
+
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.message || "Gagal menyimpan data.");
+        showStatus(addStatus, `Berhasil! Buku "${payload.title}" tersimpan di Spreadsheet.`, false);
+        addBookForm.reset();
+        coverPreview.classList.remove("has-img");
+        coverStatus.textContent = "Belum ada file sampul dipilih.";
+        pdfStatus.textContent = "Belum ada file PDF dipilih.";
+        updatePreview();
+      } catch (err) {
+        showStatus(addStatus, `Terjadi kesalahan: ${err.message}`, true);
+      } finally {
+        submitAddBtn.disabled = false;
+        submitAddBtn.textContent = "Simpan ke Katalog & Sheet";
+      }
+    });
+
+    // Kirim Hapus Buku
+    const deleteBookForm = document.getElementById("deleteBookForm");
+    const deleteStatus = document.getElementById("deleteStatus");
+    const submitDeleteBtn = document.getElementById("submitDeleteBtn");
+
+    deleteBookForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const key = document.getElementById("deleteKey").value.trim();
+      if (!confirm(`Yakin ingin menghapus koleksi "${key}" dari Spreadsheet?`)) return;
+
+      submitDeleteBtn.disabled = true;
+      submitDeleteBtn.textContent = "Menghapus data...";
+
+      try {
+        const payload = {
+          action: "delete",
+          key,
+          reason: document.getElementById("deleteReason").value.trim()
+        };
+
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!data.success) throw new Error(data.message || "Data tidak ditemukan.");
+        showStatus(deleteStatus, data.message || "Koleksi berhasil dihapus dari Spreadsheet.", false);
+        deleteBookForm.reset();
+      } catch (err) {
+        showStatus(deleteStatus, `Gagal menghapus: ${err.message}`, true);
+      } finally {
+        submitDeleteBtn.disabled = false;
+        submitDeleteBtn.textContent = "Hapus dari Spreadsheet";
+      }
+    });
+  </script>
+</body>
+</html>

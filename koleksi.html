@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Peek A Books — perpustakaan digital ramah anak.">
+  <title>Koleksi Buku — Peek A Books</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Wadah khusus data buku dari Spreadsheet agar tidak bentrok dengan style bawaan */
+    #spreadsheetCatalogSection,
+    #spreadsheetCatalogSection *,
+    #spreadsheetCatalogSection *::before,
+    #spreadsheetCatalogSection *::after {
+      box-sizing: border-box;
+    }
+
+    #spreadsheetCatalogSection {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 16px;
+      color: #1d263b;
+      font-family: "Nunito", Arial, Helvetica, sans-serif;
+    }
+
+    #spreadsheetCatalogSection .sheet-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    #spreadsheetCatalogSection .sheet-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #5a6478;
+      margin-bottom: 6px;
+    }
+
+    #spreadsheetCatalogSection .sheet-heading {
+      margin: 0 0 6px;
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(28px, 4vw, 38px);
+      line-height: 1.15;
+      color: #1d263b;
+    }
+
+    #spreadsheetCatalogSection .sheet-status {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: #5a6478;
+    }
+
+    #spreadsheetCatalogSection .sheet-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    #spreadsheetCatalogSection .sheet-search {
+      flex: 1 1 260px;
+      max-width: 380px;
+      padding: 10px 14px;
+      border: 1px solid #d8d0c3;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1d263b;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    #spreadsheetCatalogSection .sheet-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #spreadsheetCatalogSection .sheet-chip {
+      padding: 8px 14px;
+      border: 1px solid #d8d0c3;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #1d263b;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    #spreadsheetCatalogSection .sheet-chip.active,
+    #spreadsheetCatalogSection .sheet-chip:hover {
+      background: #1d263b;
+      border-color: #1d263b;
+      color: #ffffff;
+    }
+
+    #spreadsheetCatalogSection .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+    }
+
+    #spreadsheetCatalogSection .book-card {
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #spreadsheetCatalogSection .book-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    #spreadsheetCatalogSection .book-cover {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      display: block;
+      background-color: #e6dfd3;
+    }
+
+    #spreadsheetCatalogSection .book-info {
+      padding: 14px 16px 16px;
+    }
+
+    #spreadsheetCatalogSection .book-category {
+      display: inline-block;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #5a6478;
+    }
+
+    #spreadsheetCatalogSection .book-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #1d263b;
+    }
+
+    #spreadsheetCatalogSection .book-author {
+      margin: 0;
+      font-size: 14px;
+      color: #5a6478;
+    }
+
+    dialog#sheetBookModal {
+      border: none;
+      border-radius: 16px;
+      padding: 0;
+      max-width: 460px;
+      width: calc(100% - 32px);
+      background: #ffffff;
+      color: #1d263b;
+      font-family: "Nunito", Arial, Helvetica, sans-serif;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    dialog#sheetBookModal::backdrop {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    #sheetBookModal .modal-body {
+      padding: 20px;
+    }
+
+    #sheetBookModal .modal-cover {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      background-color: #e6dfd3;
+      display: block;
+    }
+
+    #sheetBookModal .modal-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    #sheetBookModal .modal-author {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: #5a6478;
+      font-weight: 700;
+    }
+
+    #sheetBookModal .modal-synopsis {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    #sheetBookModal .modal-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    #sheetBookModal .btn-pdf {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #e6dfd3;
+      color: #1d263b;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    #sheetBookModal .btn-close {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #1d263b;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+ <a class="brand" href="index.html">
+  <img src="logo.jpg" alt="Logo Peek A Books" class="brand-logo">
+<span class="brand-name">peek<span>a</span>books<small>OPEN A PAGE, PEEK A STORY!</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Buka navigasi" aria-expanded="false">☰</button>
+ <nav class="main-nav" id="mainNav">
+    <a class="nav-cta" href="index.html">Beranda</a>
+    <a class="nav-cta" href="profile.html">Profil</a>
+    <a class="nav-cta active" href="koleksi.html">Jelajahi buku <span>↗</span></a>
+    <a class="nav-cta" href="peek_your_match.html">Mini Game<span>🎲</span></a>
+  </nav>
+  </header>
+
+  <main>
+    <!-- Div khusus data buku dari Google Spreadsheet -->
+    <div id="spreadsheetCatalogSection">
+      <div class="sheet-header-row">
+        <div>
+          <div class="sheet-kicker">RAK PENUH PETUALANGAN</div>
+          <h1 class="sheet-heading">Koleksi Buku</h1>
+        </div>
+      </div>
+
+      <p class="sheet-status" id="sheetStatusText">Memuat data dari Google Spreadsheet...</p>
+
+      <div class="sheet-tools">
+        <input
+          id="sheetSearchInput"
+          class="sheet-search"
+          type="search"
+          placeholder="Cari judul, pengarang, atau kategori..."
+          aria-label="Cari buku">
+
+        <div class="sheet-filters" id="sheetFilterRow" aria-label="Filter kategori">
+          <button class="sheet-chip active" data-category="Semua">Semua</button>
+          <button class="sheet-chip" data-category="Edukasi & Pengetahuan">Edukasi & Pengetahuan</button>
+          <button class="sheet-chip" data-category="Seni & Kreativitas">Seni & Kreativitas</button>
+          <button class="sheet-chip" data-category="Fiksi & Petualangan">Fiksi & Petualangan</button>
+          <button class="sheet-chip" data-category="Karakter & Emosi">Karakter & Emosi</button>
+        </div>
+      </div>
+
+      <div class="book-grid" id="sheetBookGrid"></div>
+    </div>
+
+    <dialog id="sheetBookModal">
+      <div class="modal-body">
+        <img class="modal-cover" id="sheetModalCover" src="" alt="">
+        <h2 class="modal-title" id="sheetModalTitle"></h2>
+        <p class="modal-author" id="sheetModalAuthor"></p>
+        <p class="modal-synopsis" id="sheetModalSynopsis"></p>
+        <div class="modal-actions">
+          <a id="sheetModalPdf" class="btn-pdf" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">↓ Unduh PDF</a>
+          <button class="btn-close" id="sheetCloseModal">Tutup</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Galeri Video Paling Bawah Dinamis saat Scroll -->
+    <section class="collection section-wrap" id="videoSection">
+      <div class="collection-video">
+        <div class="video-heading">
+          <div class="section-kicker">WATCH & EXPLORE</div>
+          <h2>Yuk, <em>menonton!</em></h2>
+          <p>
+            Temukan cerita dan pengalaman menarik melalui video
+            yang telah kami pilih untuk menemani petualangan membacamu.
+          </p>
+        </div>
+
+        <div class="video-grid" id="videoGrid">
+          <div class="video-card reveal-on-scroll">
+            <div class="video-container">
+             <iframe width="560" height="315" src="https://www.youtube.com/embed/TXCpIAB4lak?si=YeYU6ghYawG7E4E-" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <h3>Belajar Mengenal Nama Hewan dan Suaranya</h3>
+            <p>Yuk, belajar mengenal nama-nama hewan bersama!</p>
+          </div>
+
+          <div class="video-card reveal-on-scroll">
+            <div class="video-container">
+              <iframe
+                src="https://www.youtube.com/embed/biyo4hZbRn4?si=2D54Xkv6GMHNYVem"
+                title="Video kedua"
+                loading="lazy"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <h3>Seri Video Animasi 7 Kebiasaan Anak Indonesia Hebat</h3>
+            <p>Video Pembelajaran untuk anak-anak usia 4-7 tahun di TK-PAUD tentang 7 Kebiasaan Anak Indonesia Hebat</p>
+          </div>
+
+          <div class="video-card reveal-on-scroll">
+            <div class="video-container">
+              <iframe
+                src="https://www.youtube.com/embed/81-FhA942Fc?si=buBQGGBc3b3hPnto"
+                title="Video ketiga"
+                loading="lazy"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <h3>20 HEWAN LAUT UNIK DAN MENARIK UNTUK ANAK</h3>
+            <p>Video edukasi anak ini akan mengajak si kecil belajar mengenal berbagai macam hewan laut yang lucu, unik, dan menakjubkan.</p>
+          </div>
+
+          <div class="video-card reveal-on-scroll">
+            <div class="video-container">
+              <iframe
+                src="https://www.youtube.com/embed/r7ISc8__D28?si=RJdEnNvjocN-Ihi5"
+                title="Video keempat"
+                loading="lazy"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <h3>Belajar Bicara, Mengenal Warna, Mengenal Kata, Lagu Interaktif Bersama Kak Nisa</h3>
+            <p>Ajak bayi atau balita Anda belajar dengan Kinderflix! Dalam video ini Kinderflix akan mendorong pertumbuhan dan perkembangan otak bayi Anda. </p>
+          </div>
+
+          <div class="video-card reveal-on-scroll">
+            <div class="video-container">
+              <iframe
+                src="https://www.youtube.com/embed/rRFKxtMd--E?si=h-hRFzYxM0gIHPPn"
+                title="Video kelima"
+                loading="lazy"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <h3>Riri Cerita Anak Interaktif: Perundungan</h3>
+            <p>berbagai bentuk penindasan yang dilakukan secara berulang, atau biasa disebut sebagai perundungan, memberi dampak negatif bagi kesehatan mental korban. Misalnya, krisis kepercayaan diri yang membuat mereka tidak nyaman pergi ke sekolah. </p>
+          </div>
+        </div>
+        </div>
+
+        <div class="video-load-more" id="videoSentinel">Scroll ke bawah untuk melihat video lainnya...</div>
+      </div>
+    </section>
+  </main>
+
+<footer class="site-footer">
+  <div class="footer-main">
+    <a class="brand footer-brand" href="index.html">
+      <img src="logo.jpg" alt="Logo Peek A Books" class="brand-logo">
+      <span class="brand-name">peek<span>a</span>books<small>OPEN A PAGE, PEEK A STORY!</small></span>
+    </a>
+    <p>Setiap halaman adalah awal dari petualangan baru.</p>
+    <a class="footer-top" href="#">Kembali ke atas ↑</a>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Peek A Books</span>
+    <span>Jl A.H. Nasution No. 105, Cipadung, Kecamatan Cibiru, Kota Bandung, Jawa Barat 40614</span>
+    <span>Dibuat dengan cinta untuk para pembaca kecil</span>
+  </div>
+</footer>
+
+  <script src="common.js" defer></script>
+  <script>
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzX5tCfpuJefRY4yMbXec5LZvDnJ7eCvC655ZR9avaoUwRXaTI0T8-Vlan79YlZZUwc4Q/exec";
+
+    const sheetStatusText = document.getElementById("sheetStatusText");
+    const sheetBookGrid = document.getElementById("sheetBookGrid");
+    const sheetSearchInput = document.getElementById("sheetSearchInput");
+    const sheetFilterRow = document.getElementById("sheetFilterRow");
+
+    const sheetBookModal = document.getElementById("sheetBookModal");
+    const sheetModalCover = document.getElementById("sheetModalCover");
+    const sheetModalTitle = document.getElementById("sheetModalTitle");
+    const sheetModalAuthor = document.getElementById("sheetModalAuthor");
+    const sheetModalSynopsis = document.getElementById("sheetModalSynopsis");
+    const sheetModalPdf = document.getElementById("sheetModalPdf");
+    const sheetCloseModal = document.getElementById("sheetCloseModal");
+
+    let allSheetBooks = [];
+    let activeCategory = "Semua";
+    let activeQuery = "";
+
+    function extractDriveId(url = "") {
+      const clean = String(url).trim();
+      const byQuery = clean.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (byQuery && byQuery[1]) return byQuery[1];
+      const byPath = clean.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      return byPath && byPath[1] ? byPath[1] : "";
+    }
+
+    function getCoverUrl(book) {
+      const raw = String(book.rawCoverUrl || book.coverUrl || "").trim();
+      if (!raw) return "";
+      const driveId = extractDriveId(raw);
+      return driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w800` : raw;
+    }
+
+    function renderSheetGrid() {
+      const q = activeQuery.trim().toLowerCase();
+      const filtered = allSheetBooks.filter((book) => {
+        const matchCat = activeCategory === "Semua" || (book.category || "") === activeCategory;
+        const matchText =
+          !q ||
+          (book.title || "").toLowerCase().includes(q) ||
+          (book.author || "").toLowerCase().includes(q) ||
+          (book.category || "").toLowerCase().includes(q) ||
+          (book.synopsis || "").toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      sheetBookGrid.innerHTML = "";
+
+      if (!filtered.length) {
+        sheetStatusText.textContent = allSheetBooks.length
+          ? "Tidak ada buku yang cocok dengan pencarian atau kategori tersebut."
+          : "Belum ada koleksi buku di Spreadsheet.";
+        return;
+      }
+
+      sheetStatusText.textContent = `Menampilkan ${filtered.length} dari ${allSheetBooks.length} koleksi dari Spreadsheet.`;
+
+      filtered.forEach((book) => {
+        const title = book.title || "Tanpa Judul";
+        const author = book.author || "-";
+        const category = book.category || "Koleksi";
+        const cover = getCoverUrl(book);
+        const synopsis = book.synopsis || "Sinopsis belum tersedia.";
+
+        const card = document.createElement("article");
+        card.className = "book-card";
+        card.innerHTML = `
+          <img class="book-cover" src="${cover}" alt="${title}" loading="lazy">
+          <div class="book-info">
+            <span class="book-category">${category}</span>
+            <h2 class="book-title">${title}</h2>
+            <p class="book-author">${author}</p>
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          sheetModalCover.src = cover;
+          sheetModalCover.alt = title;
+          sheetModalTitle.textContent = title;
+          sheetModalAuthor.textContent = `Pengarang: ${author}`;
+          sheetModalSynopsis.textContent = synopsis;
+
+          if (book.pdfUrl && book.pdfUrl !== "#") {
+            sheetModalPdf.href = book.pdfUrl;
+            sheetModalPdf.style.display = "inline-block";
+          } else {
+            sheetModalPdf.href = "#";
+            sheetModalPdf.style.display = "none";
+          }
+
+          sheetBookModal.showModal();
+        });
+
+        sheetBookGrid.appendChild(card);
+      });
+    }
+
+    sheetFilterRow?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".sheet-chip");
+      if (!btn) return;
+      sheetFilterRow.querySelectorAll(".sheet-chip").forEach((el) => el.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.category || "Semua";
+      renderSheetGrid();
+    });
+
+    sheetSearchInput?.addEventListener("input", (e) => {
+      activeQuery = e.target.value || "";
+      renderSheetGrid();
+    });
+
+    async function loadSpreadsheetBooks() {
+      try {
+        const res = await fetch(SHEET_API_URL);
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.message || "Gagal mengambil data");
+        }
+        allSheetBooks = Array.isArray(data.books) ? data.books : [];
+        renderSheetGrid();
+      } catch (err) {
+        sheetStatusText.textContent = `Gagal memuat data: ${err.message}`;
+      }
+    }
+
+    sheetCloseModal?.addEventListener("click", () => sheetBookModal.close());
+    sheetBookModal?.addEventListener("click", (e) => {
+      if (e.target === sheetBookModal) sheetBookModal.close();
+    });
+
+    document.addEventListener("DOMContentLoaded", loadSpreadsheetBooks);
+  </script>
+</body>
+</html>
