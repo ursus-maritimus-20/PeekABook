@@ -14,7 +14,7 @@
   --sans: 'Nunito', sans-serif;
 }
 
-* {
+- {
   box-sizing: border-box;
 }
 
@@ -1282,7 +1282,7 @@ h2 em {
 .login-error{color:#bd392c;font-size:12px;min-height:16px;margin:0}
 .auth-note{font-size:10px!important;background:#f5f0e3;padding:12px;margin:20px 0!important}
 @media(max-width:650px){.auth-card{padding:30px 22px}.home-shortcut{padding-top:45px;padding-bottom:55px}}
-\n
+
 /* Direktori 20 pustakawan */
 .team.section-wrap { background: var(--cream); }
 .team .team-subtitle { max-width: 650px; margin: 0 auto; line-height: 1.8; }
@@ -1316,6 +1316,7 @@ h2 em {
 @media (max-width: 900px) { .team .team-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; } }
 @media (max-width: 620px) { .team.section-wrap { padding: 54px 18px; } .team .team-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; } .team-info { padding: 13px; } .team-info h3 { font-size: 15px; } .team-photo-wrap { aspect-ratio: 1 / 1; } }
 @media (max-width: 360px) { .team .team-grid { grid-template-columns: 1fr; } }
+
 /* Video Koleksi */
 .collection-video {
     margin-top: 65px;
@@ -1533,4 +1534,232 @@ h2 em {
 .avatar-credit {
   text-align: left;
   margin-left: 0;
+}
+
+/* =====================================
+   PENYESUAIAN TAMBAHAN MOBILE RESPONSIVE
+===================================== */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .brand-name {
+    font-size: 18px;
+  }
+
+  .brand-logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .mission {
+    gap: 36px;
+  }
+
+  .mission-art {
+    min-height: 280px;
+  }
+
+  .mission-img {
+    max-height: 320px;
+  }
+}
+
+@media (max-width: 650px) {
+  .brand-name {
+    font-size: 16px;
+    letter-spacing: -0.5px;
+  }
+
+  .brand-name small {
+    font-size: 7px;
+    letter-spacing: 0.8px;
+  }
+
+  .brand-logo,
+  .footer-brand .brand-logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .hero {
+    min-height: auto;
+    padding-top: 32px;
+    padding-bottom: 72px;
+    gap: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(34px, 9.5vw, 44px);
+    letter-spacing: -1px;
+    margin: 16px 0 14px;
+  }
+
+  .hero-actions {
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .button {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .hero-note {
+    margin-top: 28px;
+  }
+
+  .hero-art {
+    width: 100%;
+    height: 260px;
+    transform: none;
+    margin-top: 0;
+  }
+
+  .sun-shape {
+    width: 210px;
+    height: 210px;
+    right: 50%;
+    top: 50%;
+    transform: translate(50%, -50%);
+  }
+
+  .book {
+    width: 110px;
+    height: 155px;
+    font-size: 16px;
+  }
+
+  .book-back {
+    right: 14%;
+    top: 14%;
+    font-size: 11px;
+  }
+
+  .book-mid {
+    left: 22%;
+    right: auto;
+    top: 18%;
+  }
+
+  .book-front {
+    right: 26%;
+    top: 25%;
+    font-size: 18px;
+  }
+
+  .book-front b {
+    bottom: 12px;
+    font-size: 17px;
+  }
+
+  .floating-note {
+    font-size: 9px;
+    padding: 8px 10px;
+  }
+
+  .note-top {
+    right: 0;
+    top: 4%;
+  }
+
+  .note-bottom {
+    right: 0;
+    bottom: 4%;
+  }
+
+  .plant {
+    left: 4%;
+    bottom: 8%;
+    font-size: 44px;
+  }
+
+  .star {
+    font-size: 24px;
+  }
+
+  .collection-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .mission-art {
+    min-height: 220px;
+    order: 2;
+  }
+
+  .mission-img {
+    max-width: 300px;
+    max-height: 250px;
+  }
+
+  .orbit {
+    width: 200px;
+    height: 200px;
+  }
+
+  .orbit-b {
+    width: 160px;
+    height: 160px;
+  }
+
+  .mission-book {
+    width: 96px;
+    height: 112px;
+    font-size: 44px;
+  }
+
+  .mission-star,
+  .mission-flower {
+    font-size: 24px;
+  }
+
+  .team-info p {
+    min-height: 0;
+  }
+
+  .catalog-footer {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .metadata-item {
+    flex-wrap: wrap;
+  }
+
+  .book-dialog[open] .dialog-content {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .hero-art {
+    height: 230px;
+  }
+
+  .sun-shape {
+    width: 175px;
+    height: 175px;
+  }
+
+  .book {
+    width: 96px;
+    height: 136px;
+    font-size: 14px;
+  }
 }
